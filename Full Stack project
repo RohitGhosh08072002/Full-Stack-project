@@ -1,0 +1,186 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./App.css";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+
+import { useEffect, useState } from "react";
+
+const LOCAL_STORAGE_KEY = "todo_tasks";
+
+function App() {
+  const [tasks, setTasks] = useState([]);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [editingId, setEditingId] = useState(null);
+
+  // Load tasks from localStorage
+  useEffect(() => {
+    const storedTasks = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
+    if (storedTasks) setTasks(storedTasks);
+  }, []);
+
+  // Save tasks to localStorage
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(tasks));
+  }, [tasks]);
+
+  const handleAddOrUpdate = () => {
+    if (!title.trim()) return;
+
+    if (editingId) {
+      setTasks(tasks.map(task =>
+        task.id === editingId
+          ? { ...task, title, description }
+          : task
+      ));
+      setEditingId(null);
+    } else {
+      setTasks([
+        ...tasks,
+        {
+          id: Date.now(),
+          title,
+          description,
+          completed: false
+        }
+      ]);
+    }
+
+    setTitle("");
+    setDescription("");
+  };
+
+  const handleEdit = (task) => {
+    setTitle(task.title);
+    setDescription(task.description);
+    setEditingId(task.id);
+  };
+
+  const toggleComplete = (id) => {
+    setTasks(tasks.map(task =>
+      task.id === id
+        ? { ...task, completed: !task.completed }
+        : task
+    ));
+  };
+
+  const deleteTask = (id) => {
+    setTasks(tasks.filter(task => task.id !== id));
+  };
+
+  return (
+    <div className="container">
+      <h1>To-Do List</h1>
+
+      <div className="input-section">
+        <input
+          type="text"
+          placeholder="Task title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <textarea
+          placeholder="Optional description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <button onClick={handleAddOrUpdate}>
+          {editingId ? "Update Task" : "Add Task"}
+        </button>
+      </div>
+
+      <ul className="task-list">
+        {tasks.map(task => (
+          <li key={task.id} className={task.completed ? "completed" : ""}>
+            <div className="task-content">
+              <h3>{task.title}</h3>
+              {task.description && <p>{task.description}</p>}
+            </div>
+            <div className="actions">
+              <button onClick={() => toggleComplete(task.id)}>
+                {task.completed ? "Undo" : "Complete"}
+              </button>
+              <button onClick={() => handleEdit(task)}>Edit</button>
+              <button className="danger" onClick={() => deleteTask(task.id)}>
+                Delete
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default App;
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  margin: 0;
+}
+
+.container {
+  max-width: 600px;
+  margin: 40px auto;
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+h1 {
+  text-align: center;
+}
+
+.input-section input,
+.input-section textarea {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+.input-section button {
+  width: 100%;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.task-list {
+  list-style: none;
+  padding: 0;
+}
+
+.task-list li {
+  background: #f9f9f9;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.task-list li.completed {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.actions button {
+  flex: 1;
+  cursor: pointer;
+}
+
+.actions .danger {
+  background: #e74c3c;
+  color: white;
+  border: none;
+}
